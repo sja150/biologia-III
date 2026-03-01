@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>EvoLens - Interaktywne Okno na Czas</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --accent-color: #00ffcc;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: white;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #ui-container {
+            z-index: 10;
+            text-align: center;
+            padding: 20px;
+            background: rgba(0,0,0,0.7);
+            width: 100%;
+        }
+
+        #time-slider {
+            width: 80%;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+
+        #visual-display {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            position: relative;
+            transition: background 0.5s;
+        }
+
+        #organism-card {
+            background: rgba(255,255,255,0.1);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid var(--accent-color);
+            text-align: center;
+            backdrop-filter: blur(10px);
+            max-width: 500px;
+            animation: fadeIn 0.5s;
+        }
+
+        .era-label {
+            font-size: 2em;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-container">
+        <h1>EvoLens: Podróż przez Eony</h1>
+        <p>Przesuń suwak, aby cofnąć się w czasie (Miliony lat temu)</p>
+        <input type="range" id="time-slider" min="0" max="541" value="0" step="1">
+        <div id="time-display">Dzisiaj (0 mln lat temu)</div>
+    </div>
+
+    <div id="visual-display">
+        <div id="organism-card">
+            <div class="era-label" id="era-name">Kenozoik</div>
+            <h2 id="species-name">Homo sapiens</h2>
+            <p id="description">Dominacja ssaków, rozwój cywilizacji ludzkiej.</p>
+        </div>
+    </div>
+
+    <script>
+        const slider = document.getElementById('time-slider');
+        const timeDisplay = document.getElementById('time-display');
+        const eraName = document.getElementById('era-name');
+        const speciesName = document.getElementById('species-name');
+        const description = document.getElementById('description');
+        const display = document.getElementById('visual-display');
+
+        const history = [
+            { time: 0, era: "Kenozoik", species: "Homo sapiens", desc: "Era ssaków. Kontynenty w obecnym układzie.", color: "#2c3e50" },
+            { time: 66, era: "Mezozoik (Kreda)", species: "Tyrannosaurus rex", desc: "Wielkie wymieranie dinozaurów. Rozpad Gondwany.", color: "#e67e22" },
+            { time: 150, era: "Mezozoik (Jura)", species: "Brachiosaurus", desc: "Złoty wiek gigantów. Pangea pęka.", color: "#27ae60" },
+            { time: 250, era: "Paleozoik (Perm)", species: "Dimetrodon", desc: "Powstanie superkontynentu Pangea. Największe wymieranie w historii.", color: "#c0392b" },
+            { time: 400, era: "Paleozoik (Dewon)", species: "Tiktaalik", desc: "Wyjście kręgowców na ląd. 'Era ryb'.", color: "#2980b9" },
+            { time: 541, era: "Kambr", species: "Anomalocaris", desc: "Eksplozja kambryjska. Nagłe pojawienie się większości typów zwierząt.", color: "#8e44ad" }
+        ];
+
+        slider.addEventListener('input', () => {
+            const val = parseInt(slider.value);
+            timeDisplay.innerText = `${val} mln lat temu`;
+
+            // Znajdź najbliższy punkt w historii
+            const data = history.reduce((prev, curr) => {
+                return (Math.abs(curr.time - val) < Math.abs(prev.time - val) ? curr : prev);
+            });
+
+            eraName.innerText = data.era;
+            speciesName.innerText = data.species;
+            description.innerText = data.desc;
+            display.style.backgroundColor = data.color;
+        });
+    </script>
+</body>
+</html>
