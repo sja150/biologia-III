@@ -2,121 +2,289 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>EvoLens - Interaktywne Okno na Czas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EvoLens - Wizualizacja Ewolucji</title>
+    <!-- Tailwind CSS dla nowoczesnego wyglądu -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        :root {
-            --bg-color: #1a1a1a;
-            --accent-color: #00ffcc;
-        }
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&display=swap');
 
         body {
-            margin: 0;
-            font-family: 'Segoe UI', sans-serif;
-            background-color: var(--bg-color);
-            color: white;
+            font-family: 'Montserrat', sans-serif;
+            background-color: #0f172a; /* Ciemny, kosmiczny granat */
+            color: #f8fafc;
             overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            height: 100vh;
         }
 
-        #ui-container {
-            z-index: 10;
-            text-align: center;
-            padding: 20px;
-            background: rgba(0,0,0,0.7);
+        /* Glassmorphism dla kart */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Stylizacja suwaka */
+        input[type=range] {
+            -webkit-appearance: none;
             width: 100%;
+            background: transparent;
         }
-
-        #time-slider {
-            width: 80%;
-            margin: 20px 0;
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
             cursor: pointer;
+            background: linear-gradient(90deg, #3b82f6 0%, #10b981 50%, #f59e0b 100%);
+            border-radius: 4px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(255,255,255,0.8);
+            border: 3px solid #0f172a;
         }
 
-        #visual-display {
-            flex-grow: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100%;
+        /* Płynne przejścia */
+        .fade-transition {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        
+        .image-container {
             position: relative;
-            transition: background 0.5s;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            border-radius: 0.75rem;
         }
 
-        #organism-card {
-            background: rgba(255,255,255,0.1);
-            padding: 40px;
-            border-radius: 20px;
-            border: 2px solid var(--accent-color);
-            text-align: center;
-            backdrop-filter: blur(10px);
-            max-width: 500px;
-            animation: fadeIn 0.5s;
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 3s linear; /* Powolny zoom (efekt Kena Burnsa) */
         }
-
-        .era-label {
-            font-size: 2em;
-            font-weight: bold;
-            color: var(--accent-color);
-            margin-bottom: 10px;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.9); }
-            to { opacity: 1; transform: scale(1); }
+        
+        .image-container:hover img {
+            transform: scale(1.05);
         }
     </style>
 </head>
-<body>
+<body class="h-screen w-screen flex flex-col">
 
-    <div id="ui-container">
-        <h1>EvoLens: Podróż przez Eony</h1>
-        <p>Przesuń suwak, aby cofnąć się w czasie (Miliony lat temu)</p>
-        <input type="range" id="time-slider" min="0" max="541" value="0" step="1">
-        <div id="time-display">Dzisiaj (0 mln lat temu)</div>
-    </div>
+    <!-- Nagłówek -->
+    <header class="p-6 text-center z-10 glass-panel relative border-b border-gray-700 shadow-lg">
+        <h1 class="text-4xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 uppercase">
+            EvoLens
+        </h1>
+        <p class="text-gray-400 mt-2 font-light tracking-widest text-sm">Interaktywne Okno na Czas i Ewolucję</p>
+    </header>
 
-    <div id="visual-display">
-        <div id="organism-card">
-            <div class="era-label" id="era-name">Kenozoik</div>
-            <h2 id="species-name">Homo sapiens</h2>
-            <p id="description">Dominacja ssaków, rozwój cywilizacji ludzkiej.</p>
+    <!-- Główna zawartość - Grid -->
+    <main class="flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 overflow-hidden relative">
+        
+        <!-- Tło zmieniające się w zależności od ery -->
+        <div id="bg-overlay" class="absolute inset-0 bg-blue-900 opacity-20 transition-colors duration-1000 -z-10"></div>
+
+        <!-- Lewa strona: Mapa Ziemi / Środowisko -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            <div class="glass-panel p-4 rounded-xl flex-grow flex flex-col shadow-2xl">
+                <h2 class="text-xl font-bold mb-3 text-blue-300 flex justify-between items-center">
+                    <span>🌍 Wygląd Ziemi</span>
+                    <span id="era-badge" class="text-xs bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full border border-blue-500/30">Kenozoik</span>
+                </h2>
+                <div class="image-container border border-gray-700 shadow-inner">
+                    <img id="earth-image" src="" alt="Mapa Ziemi" class="fade-transition">
+                </div>
+                <p id="earth-desc" class="mt-4 text-sm text-gray-300 leading-relaxed font-light"></p>
+            </div>
+        </section>
+
+        <!-- Prawa strona: Gatunek i powiązanie z egzaminem -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            <div class="glass-panel p-4 rounded-xl flex-grow flex flex-col shadow-2xl relative overflow-hidden">
+                <!-- Subtelny blask w tle karty -->
+                <div class="absolute -top-20 -right-20 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <h2 class="text-2xl font-black mb-2 text-emerald-400" id="species-name">Nazwa Gatunku</h2>
+                <div class="h-64 image-container border border-gray-700 shadow-inner mb-4">
+                    <img id="species-image" src="" alt="Gatunek" class="fade-transition object-contain bg-black/50">
+                </div>
+                
+                <p id="species-desc" class="text-base text-gray-200 mb-4 leading-relaxed"></p>
+
+                <!-- Karta Egzaminacyjna - KLUCZ DO TWOJEJ PREZENTACJI -->
+                <div class="mt-auto bg-gradient-to-r from-gray-800 to-gray-900 p-5 rounded-lg border-l-4 border-amber-500 shadow-md">
+                    <h3 class="text-amber-400 font-bold text-sm uppercase tracking-wider mb-2">🎯 Powiązanie z egzaminem</h3>
+                    <p id="exam-tip" class="text-sm text-gray-300"></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Pasek Kontroli Czasu -->
+    <footer class="p-6 glass-panel border-t border-gray-700 z-10 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex justify-between text-xs font-bold text-gray-400 mb-2 px-2 uppercase tracking-widest">
+                <span>Dziś</span>
+                <span>Miliony lat temu</span>
+                <span>540 mln</span>
+            </div>
+            
+            <!-- SUWAK CZASU -->
+            <input type="range" id="timeline-slider" min="0" max="5" value="0" step="1">
+            
+            <div class="text-center mt-4">
+                <span id="time-display" class="text-3xl font-black text-white drop-shadow-md">0</span>
+                <span class="text-gray-400 ml-2 font-medium">mln lat temu</span>
+            </div>
         </div>
-    </div>
+    </footer>
 
     <script>
-        const slider = document.getElementById('time-slider');
-        const timeDisplay = document.getElementById('time-display');
-        const eraName = document.getElementById('era-name');
-        const speciesName = document.getElementById('species-name');
-        const description = document.getElementById('description');
-        const display = document.getElementById('visual-display');
-
-        const history = [
-            { time: 0, era: "Kenozoik", species: "Homo sapiens", desc: "Era ssaków. Kontynenty w obecnym układzie.", color: "#2c3e50" },
-            { time: 66, era: "Mezozoik (Kreda)", species: "Tyrannosaurus rex", desc: "Wielkie wymieranie dinozaurów. Rozpad Gondwany.", color: "#e67e22" },
-            { time: 150, era: "Mezozoik (Jura)", species: "Brachiosaurus", desc: "Złoty wiek gigantów. Pangea pęka.", color: "#27ae60" },
-            { time: 250, era: "Paleozoik (Perm)", species: "Dimetrodon", desc: "Powstanie superkontynentu Pangea. Największe wymieranie w historii.", color: "#c0392b" },
-            { time: 400, era: "Paleozoik (Dewon)", species: "Tiktaalik", desc: "Wyjście kręgowców na ląd. 'Era ryb'.", color: "#2980b9" },
-            { time: 541, era: "Kambr", species: "Anomalocaris", desc: "Eksplozja kambryjska. Nagłe pojawienie się większości typów zwierząt.", color: "#8e44ad" }
+        // Baza danych dla aplikacji - zawiera linki do świetnych, darmowych zdjęć z Wikipedii/Pikseli
+        const evolutionData = [
+            {
+                timeValue: 0,
+                timeLabel: "0",
+                era: "Kenozoik (Obecnie)",
+                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/The_Blue_Marble_%28photograph%29.jpg/800px-The_Blue_Marble_%28photograph%29.jpg",
+                earthDesc: "Ziemia w obecnym układzie kontynentów. Stabilny klimat (aż do nadejścia ery przemysłowej), zróżnicowane biomy od biegunów po równik.",
+                speciesName: "Homo sapiens i Małpy Człekokształtne",
+                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Ape_skeletons.png/800px-Ape_skeletons.png",
+                speciesDesc: "Porównanie szkieletów. Człowiek (po prawej) charakteryzuje się pionizacją, esowatym kręgosłupem, miednicą przystosowaną do dwunożności oraz znacznie większą puszką mózgową.",
+                examTip: "<strong>Zagadnienie 8:</strong> Człowieka i małpy łączy wspólny przodek (to dywergencja!). Podobieństwa to chwytne dłonie i stereoskopowe widzenie. Różnice to głównie adaptacje do dwunożnego chodu na sawannie i rozwój mózgu.",
+                bgColor: "bg-blue-900"
+            },
+            {
+                timeValue: 1,
+                timeLabel: "66",
+                era: "Kreda (Wymieranie)",
+                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/K-Pg_boundary.jpg/800px-K-Pg_boundary.jpg",
+                earthDesc: "Uderzenie asteroidy powoduje masowe wymieranie (granica K-Pg). Kontynenty zbliżają się do dzisiejszego układu, ale poziom mórz jest bardzo wysoki.",
+                speciesName: "Tyrannosaurus rex i pierwsze ssaki",
+                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Tyrannosaurus_rex_by_durbed.jpg/800px-Tyrannosaurus_rex_by_durbed.jpg",
+                speciesDesc: "Wielkie gady wymierają. Katastrofa środowiskowa sprawia, że przeżywają tylko małe, stałocieplne organizmy ukrywające się pod ziemią - przodkowie dzisiejszych ssaków.",
+                examTip: "<strong>Zagadnienie 3 i 4:</strong> Dobór naturalny w działaniu. Zmienia się środowisko -> zmienia się presja selekcyjna. Ssaki zyskały nowe cechy adaptacyjne (stałocieplność, sierść), co pozwoliło im zająć nisze opuszczone przez dinozaury.",
+                bgColor: "bg-orange-900"
+            },
+            {
+                timeValue: 2,
+                timeLabel: "150",
+                era: "Jura",
+                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/LateJurassicGlobal.jpg/800px-LateJurassicGlobal.jpg",
+                earthDesc: "Rozpad superkontynentu Pangea na Laurazję i Gondwanę. Ciepły, wilgotny klimat na całej planecie, sprzyjający gigantyzmowi.",
+                speciesName: "Archaeopteryx (Forma przejściowa)",
+                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Archaeopteryx_macrura.jpg/800px-Archaeopteryx_macrura.jpg",
+                speciesDesc: "Jeden z najsłynniejszych dowodów ewolucji. Posiadał cechy gadzie (zęby w dziobie, długi ogon kostny) oraz ptasie (pióra lotki, asymetryczne pióra).",
+                examTip: "<strong>Zagadnienie 7 (Dywergencja):</strong> Archaeopteryx to dowód, jak z jednej grupy (teropody) na drodze ewolucji rozbieżnej (dywergencji) wyodrębniły się ptaki. Pióra początkowo służyły do termoizolacji, a później ewoluowały do lotu (adaptacja).",
+                bgColor: "bg-green-900"
+            },
+            {
+                timeValue: 3,
+                timeLabel: "250",
+                era: "Perm (Pangea)",
+                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Pangaea_continents.png/800px-Pangaea_continents.png",
+                earthDesc: "Wszystkie lądy połączone w jeden superkontynent - Pangeę. Ogromne, suche pustynie w głębi lądu. Koniec okresu to największe wymieranie w historii Ziemi.",
+                speciesName: "Dimetrodon (Synapsyd)",
+                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Dimetrodon_grandis.jpg/800px-Dimetrodon_grandis.jpg",
+                speciesDesc: "Choć wygląda jak dinozaur, był z grupy synapsydów – dalekich przodków ssaków! Żagiel na grzbiecie służył prawdopodobnie do termoregulacji w gorącym klimacie Pangei.",
+                examTip: "<strong>Zagadnienie 5 i 6:</strong> Wyobraź sobie, co się dzieje, gdy Pangea pęka. Gatunek Dimetrodona zostaje podzielony oceanem. Z jednej <b>izolowanej puli genowej</b> powstają dwie. Z czasem różnice stają się tak duże, że powstają nowe gatunki (Specjacja Alopatryczna!).",
+                bgColor: "bg-red-900"
+            },
+            {
+                timeValue: 4,
+                timeLabel: "375",
+                era: "Dewon",
+                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Devonian_geography.jpg/800px-Devonian_geography.jpg",
+                earthDesc: "Era Ryb i pierwsze lasy paprociowe. Poziom tlenu rośnie. Życie w oceanach kwitnie, a rośliny zaczynają kolonizować nagie skały kontynentów.",
+                speciesName: "Tiktaalik (Wyjście na ląd)",
+                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Tiktaalik_roseae_life_restaur.jpg/800px-Tiktaalik_roseae_life_restaur.jpg",
+                speciesDesc: "Idealne ogniwo pośrednie między rybami a płazami. Miał łuski i skrzela, ale też płuca, ruchomą szyję i płetwy o budowie przypominającej kończyny z nadgarstkami.",
+                examTip: "<strong>Zagadnienie 2:</strong> Jakie było znaczenie zmienności genetycznej? Mutacje tworzyły losowe różnice w budowie płetw u ryb. Te ryby, których płetwy pozwalały na podpieranie się na płyciznach, przeżywały częściej i przekazywały geny. To istota doboru naturalnego!",
+                bgColor: "bg-teal-900"
+            },
+            {
+                timeValue: 5,
+                timeLabel: "540",
+                era: "Kambr",
+                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Cambrian.png/800px-Cambrian.png",
+                earthDesc: "Większość lądów to jałowe pustynie. Życie istnieje niemal wyłącznie w oceanach.",
+                speciesName: "Eksplozja Kambryjska & Drzewo Życia",
+                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Phylogenetic_tree.svg/800px-Phylogenetic_tree.svg.png",
+                speciesDesc: "Okres nagłego pojawienia się w zapisie kopalnym niemal wszystkich głównych planów budowy ciała zwierząt. To tutaj korzenie ma nasze współczesne drzewo filogenetyczne.",
+                examTip: "<strong>Zagadnienie 1 (Drzewo filogenetyczne):</strong> Takie drzewo to hipoteza o pokrewieństwie. Zwróć uwagę na węzły - oznaczają one ostatniego wspólnego przodka. Podobieństwo ewolucyjne ustalamy dziś, badając zbieżność DNA i cechy homologiczne (wynikające ze wspólnego pochodzenia).",
+                bgColor: "bg-purple-900"
+            }
         ];
 
-        slider.addEventListener('input', () => {
-            const val = parseInt(slider.value);
-            timeDisplay.innerText = `${val} mln lat temu`;
+        // Elementy DOM
+        const slider = document.getElementById('timeline-slider');
+        const timeDisplay = document.getElementById('time-display');
+        const eraBadge = document.getElementById('era-badge');
+        
+        const earthImg = document.getElementById('earth-image');
+        const earthDesc = document.getElementById('earth-desc');
+        
+        const speciesName = document.getElementById('species-name');
+        const speciesImg = document.getElementById('species-image');
+        const speciesDesc = document.getElementById('species-desc');
+        const examTip = document.getElementById('exam-tip');
+        
+        const bgOverlay = document.getElementById('bg-overlay');
 
-            // Znajdź najbliższy punkt w historii
-            const data = history.reduce((prev, curr) => {
-                return (Math.abs(curr.time - val) < Math.abs(prev.time - val) ? curr : prev);
-            });
-
-            eraName.innerText = data.era;
-            speciesName.innerText = data.species;
-            description.innerText = data.desc;
-            display.style.backgroundColor = data.color;
+        // Preload obrazków, żeby nie "migały" podczas ładowania
+        evolutionData.forEach(data => {
+            const img1 = new Image(); img1.src = data.earthImg;
+            const img2 = new Image(); img2.src = data.speciesImg;
         });
+
+        // Funkcja aktualizująca UI
+        function updateUI(index) {
+            const data = evolutionData[index];
+
+            // Animacja zanikania
+            earthImg.style.opacity = 0;
+            speciesImg.style.opacity = 0;
+
+            setTimeout(() => {
+                // Aktualizacja danych
+                timeDisplay.innerText = data.timeLabel;
+                eraBadge.innerText = data.era;
+                
+                earthImg.src = data.earthImg;
+                earthDesc.innerHTML = data.earthDesc;
+
+                speciesName.innerText = data.speciesName;
+                speciesImg.src = data.speciesImg;
+                speciesDesc.innerHTML = data.speciesDesc;
+                
+                examTip.innerHTML = data.examTip;
+
+                // Zmiana koloru tła (Tailwind classes)
+                bgOverlay.className = `absolute inset-0 opacity-20 transition-colors duration-1000 -z-10 ${data.bgColor}`;
+
+                // Pojawienie się obrazków
+                earthImg.style.opacity = 1;
+                speciesImg.style.opacity = 1;
+            }, 300); // Czas musi odpowiadać transition z CSS (0.5s) ale dajemy troche mniej by było plynniej
+        }
+
+        // Nasłuchiwacz na suwak
+        slider.addEventListener('input', (e) => {
+            updateUI(e.target.value);
+        });
+
+        // Inicjalizacja pierwszej klatki
+        updateUI(0);
     </script>
 </body>
 </html>
