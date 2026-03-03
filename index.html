@@ -3,288 +3,293 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EvoLens - Wizualizacja Ewolucji</title>
-    <!-- Tailwind CSS dla nowoczesnego wyglądu -->
+    <title>Laboratorium Ewolucji - Agent AI</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&display=swap');
-
-        body {
-            font-family: 'Montserrat', sans-serif;
-            background-color: #0f172a; /* Ciemny, kosmiczny granat */
-            color: #f8fafc;
-            overflow: hidden;
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        bio: {
+                            dark: '#0a0f16',
+                            primary: '#10b981', // Emerald green
+                            secondary: '#8b5cf6', // Violet
+                            accent: '#06b6d4' // Cyan
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
         }
-
-        /* Glassmorphism dla kart */
+    </script>
+    <style>
+        body {
+            background-color: #0a0f16;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        
         .glass-panel {
-            background: rgba(15, 23, 42, 0.7);
+            background: rgba(16, 25, 36, 0.6);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
         }
 
-        /* Stylizacja suwaka */
-        input[type=range] {
-            -webkit-appearance: none;
-            width: 100%;
-            background: transparent;
+        .glass-input {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            transition: all 0.3s ease;
         }
-        input[type=range]:focus {
+        .glass-input:focus {
+            border-color: rgba(16, 185, 129, 0.8);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
             outline: none;
         }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 8px;
-            cursor: pointer;
-            background: linear-gradient(90deg, #3b82f6 0%, #10b981 50%, #f59e0b 100%);
-            border-radius: 4px;
+
+        .dna-loader {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            height: 60px;
         }
-        input[type=range]::-webkit-slider-thumb {
-            height: 24px;
-            width: 24px;
+        .dna-dot {
+            width: 12px;
+            height: 12px;
             border-radius: 50%;
-            background: #ffffff;
-            cursor: pointer;
-            -webkit-appearance: none;
-            margin-top: -8px;
-            box-shadow: 0 0 10px rgba(255,255,255,0.8);
-            border: 3px solid #0f172a;
+            background-color: #10b981;
+            animation: dna-bounce 1.4s ease-in-out infinite both;
+        }
+        .dna-dot:nth-child(1) { animation-delay: -0.32s; }
+        .dna-dot:nth-child(2) { animation-delay: -0.16s; background-color: #06b6d4; }
+        .dna-dot:nth-child(3) { animation-delay: 0s; background-color: #8b5cf6; }
+
+        @keyframes dna-bounce {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+            40% { transform: scale(1); opacity: 1; }
         }
 
-        /* Płynne przejścia */
-        .fade-transition {
-            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        .fact-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
-        
-        .image-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            border-radius: 0.75rem;
-        }
-
-        .image-container img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 3s linear; /* Powolny zoom (efekt Kena Burnsa) */
-        }
-        
-        .image-container:hover img {
-            transform: scale(1.05);
+        .fact-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.15);
         }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col">
+<body class="antialiased min-h-screen flex flex-col relative">
 
-    <!-- Nagłówek -->
-    <header class="p-6 text-center z-10 glass-panel relative border-b border-gray-700 shadow-lg">
-        <h1 class="text-4xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 uppercase">
-            EvoLens
-        </h1>
-        <p class="text-gray-400 mt-2 font-light tracking-widest text-sm">Interaktywne Okno na Czas i Ewolucję</p>
+    <canvas id="bio-canvas" class="fixed top-0 left-0 w-full h-full -z-10 opacity-60"></canvas>
+
+    <header class="w-full py-6 px-4 md:px-8 flex items-center justify-between glass-panel z-10 sticky top-0">
+        <div class="flex items-center gap-3">
+            <i data-lucide="dna" class="text-bio-primary w-8 h-8 animate-pulse-slow"></i>
+            <h1 class="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-bio-primary via-bio-accent to-bio-secondary">
+                BioGen AI
+            </h1>
+        </div>
+        <div class="hidden md:flex items-center gap-2 text-sm text-gray-400">
+            <i data-lucide="microscope" class="w-4 h-4"></i>
+            <span>Prezentacja: Ewolucja i Genetyka</span>
+        </div>
     </header>
 
-    <!-- Główna zawartość - Grid -->
-    <main class="flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 overflow-hidden relative">
+    <main class="container mx-auto px-4 py-8 flex-grow grid grid-cols-1 lg:grid-cols-4 gap-6 z-10">
         
-        <!-- Tło zmieniające się w zależności od ery -->
-        <div id="bg-overlay" class="absolute inset-0 bg-blue-900 opacity-20 transition-colors duration-1000 -z-10"></div>
+        <aside class="space-y-6 order-2 lg:order-1 lg:col-span-1">
+            <h2 class="text-xl font-semibold flex items-center gap-2 text-bio-primary mb-4 border-b border-white/10 pb-2">
+                <i data-lucide="book-open" class="w-5 h-5"></i> Fakty Ewolucyjne
+            </h2>
+            
+            <div class="glass-panel p-5 rounded-2xl fact-card">
+                <i data-lucide="git-branch" class="text-bio-secondary w-6 h-6 mb-3"></i>
+                <h3 class="font-bold text-white mb-2">Wspólny Przodek</h3>
+                <p class="text-sm text-gray-300">Wszystkie formy życia dzielą ten sam kod genetyczny, co dowodzi pochodzenia od jednego przodka.</p>
+            </div>
 
-        <!-- Lewa strona: Mapa Ziemi / Środowisko -->
-        <section class="lg:col-span-5 flex flex-col gap-4">
-            <div class="glass-panel p-4 rounded-xl flex-grow flex flex-col shadow-2xl">
-                <h2 class="text-xl font-bold mb-3 text-blue-300 flex justify-between items-center">
-                    <span>🌍 Wygląd Ziemi</span>
-                    <span id="era-badge" class="text-xs bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full border border-blue-500/30">Kenozoik</span>
-                </h2>
-                <div class="image-container border border-gray-700 shadow-inner">
-                    <img id="earth-image" src="" alt="Mapa Ziemi" class="fade-transition">
+            <div class="glass-panel p-5 rounded-2xl fact-card">
+                <i data-lucide="activity" class="text-bio-primary w-6 h-6 mb-3"></i>
+                <h3 class="font-bold text-white mb-2">Mutacje</h3>
+                <p class="text-sm text-gray-300">Losowe zmiany w DNA są paliwem ewolucji, pozwalając na powstawanie nowych cech.</p>
+            </div>
+        </aside>
+
+        <section class="lg:col-span-2 order-1 lg:order-2 flex flex-col items-center">
+            <div class="glass-panel w-full rounded-3xl p-6 md:p-8 flex flex-col relative overflow-hidden">
+                <div class="absolute top-[-50%] right-[-10%] w-64 h-64 bg-bio-primary/20 rounded-full blur-[80px] pointer-events-none"></div>
+
+                <div class="text-center mb-8 relative z-10">
+                    <h2 class="text-3xl font-bold mb-2 text-white">Wizualizator Ewolucji</h2>
+                    <p class="text-gray-400 text-sm">Wpisz zapytanie, aby wygenerować biologiczną wizualizację.</p>
                 </div>
-                <p id="earth-desc" class="mt-4 text-sm text-gray-300 leading-relaxed font-light"></p>
+
+                <div id="image-container" class="w-full aspect-video bg-black/40 rounded-2xl border border-white/10 flex flex-col items-center justify-center mb-6 overflow-hidden relative group">
+                    <div id="default-state" class="flex flex-col items-center text-gray-500 animate-float">
+                        <i data-lucide="scan-line" class="w-16 h-16 mb-4 opacity-50"></i>
+                        <p>Gotowy do pracy...</p>
+                    </div>
+
+                    <div id="loading-state" class="hidden flex-col items-center">
+                        <div class="dna-loader mb-4">
+                            <div class="dna-dot"></div>
+                            <div class="dna-dot"></div>
+                            <div class="dna-dot"></div>
+                        </div>
+                        <p class="text-bio-primary animate-pulse text-sm font-semibold tracking-widest">ANALIZA I SYNTEZA DNA...</p>
+                    </div>
+
+                    <img id="result-image" src="" alt="Genetyczna Wizualizacja" class="hidden w-full h-full object-cover" />
+                    
+                    <div id="error-state" class="hidden flex-col items-center text-red-400 px-6 text-center">
+                        <i data-lucide="alert-triangle" class="w-12 h-12 mb-2"></i>
+                        <p id="error-message" class="text-sm">Błąd połączenia z n8n.</p>
+                    </div>
+                </div>
+
+                <form id="ai-form" class="relative z-10 flex flex-col sm:flex-row gap-3">
+                    <input 
+                        type="text" 
+                        id="prompt-input" 
+                        placeholder="Np. 'Zmutowana komórka w mikroskopie'..." 
+                        class="flex-grow glass-input text-white rounded-xl px-5 py-4 focus:outline-none"
+                        required
+                    >
+                    <button 
+                        type="submit" 
+                        id="submit-btn"
+                        class="bg-bio-primary hover:bg-emerald-400 text-bio-dark font-bold py-4 px-8 rounded-xl transition-all duration-300 flex items-center justify-center gap-2"
+                    >
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>Generuj</span>
+                    </button>
+                </form>
             </div>
         </section>
 
-        <!-- Prawa strona: Gatunek i powiązanie z egzaminem -->
-        <section class="lg:col-span-7 flex flex-col gap-4">
-            <div class="glass-panel p-4 rounded-xl flex-grow flex flex-col shadow-2xl relative overflow-hidden">
-                <!-- Subtelny blask w tle karty -->
-                <div class="absolute -top-20 -right-20 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-                <h2 class="text-2xl font-black mb-2 text-emerald-400" id="species-name">Nazwa Gatunku</h2>
-                <div class="h-64 image-container border border-gray-700 shadow-inner mb-4">
-                    <img id="species-image" src="" alt="Gatunek" class="fade-transition object-contain bg-black/50">
-                </div>
-                
-                <p id="species-desc" class="text-base text-gray-200 mb-4 leading-relaxed"></p>
-
-                <!-- Karta Egzaminacyjna - KLUCZ DO TWOJEJ PREZENTACJI -->
-                <div class="mt-auto bg-gradient-to-r from-gray-800 to-gray-900 p-5 rounded-lg border-l-4 border-amber-500 shadow-md">
-                    <h3 class="text-amber-400 font-bold text-sm uppercase tracking-wider mb-2">🎯 Powiązanie z egzaminem</h3>
-                    <p id="exam-tip" class="text-sm text-gray-300"></p>
-                </div>
+        <aside class="space-y-6 order-3 lg:col-span-1">
+            <h2 class="text-xl font-semibold flex items-center gap-2 text-bio-accent mb-4 border-b border-white/10 pb-2">
+                <i data-lucide="database" class="w-5 h-5"></i> Genetyka
+            </h2>
+            
+            <div class="glass-panel p-5 rounded-2xl fact-card">
+                <i data-lucide="fingerprint" class="text-bio-accent w-6 h-6 mb-3"></i>
+                <h3 class="font-bold text-white mb-2">Unikalność</h3>
+                <p class="text-sm text-gray-300">Różnimy się od siebie zaledwie 0,1% DNA, co tworzy całą naszą indywidualność.</p>
             </div>
-        </section>
+
+            <div class="glass-panel p-5 rounded-2xl fact-card">
+                <i data-lucide="infinity" class="text-bio-secondary w-6 h-6 mb-3"></i>
+                <h3 class="font-bold text-white mb-2">Pamięć DNA</h3>
+                <p class="text-sm text-gray-300">DNA to najgęstszy znany nośnik informacji. 1 gram DNA może pomieścić 215 petabajtów danych.</p>
+            </div>
+        </aside>
     </main>
 
-    <!-- Pasek Kontroli Czasu -->
-    <footer class="p-6 glass-panel border-t border-gray-700 z-10 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
-        <div class="max-w-5xl mx-auto">
-            <div class="flex justify-between text-xs font-bold text-gray-400 mb-2 px-2 uppercase tracking-widest">
-                <span>Dziś</span>
-                <span>Miliony lat temu</span>
-                <span>540 mln</span>
-            </div>
-            
-            <!-- SUWAK CZASU -->
-            <input type="range" id="timeline-slider" min="0" max="5" value="0" step="1">
-            
-            <div class="text-center mt-4">
-                <span id="time-display" class="text-3xl font-black text-white drop-shadow-md">0</span>
-                <span class="text-gray-400 ml-2 font-medium">mln lat temu</span>
-            </div>
-        </div>
-    </footer>
-
     <script>
-        // Baza danych dla aplikacji - zawiera linki do świetnych, darmowych zdjęć z Wikipedii/Pikseli
-        const evolutionData = [
-            {
-                timeValue: 0,
-                timeLabel: "0",
-                era: "Kenozoik (Obecnie)",
-                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/The_Blue_Marble_%28photograph%29.jpg/800px-The_Blue_Marble_%28photograph%29.jpg",
-                earthDesc: "Ziemia w obecnym układzie kontynentów. Stabilny klimat (aż do nadejścia ery przemysłowej), zróżnicowane biomy od biegunów po równik.",
-                speciesName: "Homo sapiens i Małpy Człekokształtne",
-                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Ape_skeletons.png/800px-Ape_skeletons.png",
-                speciesDesc: "Porównanie szkieletów. Człowiek (po prawej) charakteryzuje się pionizacją, esowatym kręgosłupem, miednicą przystosowaną do dwunożności oraz znacznie większą puszką mózgową.",
-                examTip: "<strong>Zagadnienie 8:</strong> Człowieka i małpy łączy wspólny przodek (to dywergencja!). Podobieństwa to chwytne dłonie i stereoskopowe widzenie. Różnice to głównie adaptacje do dwunożnego chodu na sawannie i rozwój mózgu.",
-                bgColor: "bg-blue-900"
-            },
-            {
-                timeValue: 1,
-                timeLabel: "66",
-                era: "Kreda (Wymieranie)",
-                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/K-Pg_boundary.jpg/800px-K-Pg_boundary.jpg",
-                earthDesc: "Uderzenie asteroidy powoduje masowe wymieranie (granica K-Pg). Kontynenty zbliżają się do dzisiejszego układu, ale poziom mórz jest bardzo wysoki.",
-                speciesName: "Tyrannosaurus rex i pierwsze ssaki",
-                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Tyrannosaurus_rex_by_durbed.jpg/800px-Tyrannosaurus_rex_by_durbed.jpg",
-                speciesDesc: "Wielkie gady wymierają. Katastrofa środowiskowa sprawia, że przeżywają tylko małe, stałocieplne organizmy ukrywające się pod ziemią - przodkowie dzisiejszych ssaków.",
-                examTip: "<strong>Zagadnienie 3 i 4:</strong> Dobór naturalny w działaniu. Zmienia się środowisko -> zmienia się presja selekcyjna. Ssaki zyskały nowe cechy adaptacyjne (stałocieplność, sierść), co pozwoliło im zająć nisze opuszczone przez dinozaury.",
-                bgColor: "bg-orange-900"
-            },
-            {
-                timeValue: 2,
-                timeLabel: "150",
-                era: "Jura",
-                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/LateJurassicGlobal.jpg/800px-LateJurassicGlobal.jpg",
-                earthDesc: "Rozpad superkontynentu Pangea na Laurazję i Gondwanę. Ciepły, wilgotny klimat na całej planecie, sprzyjający gigantyzmowi.",
-                speciesName: "Archaeopteryx (Forma przejściowa)",
-                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Archaeopteryx_macrura.jpg/800px-Archaeopteryx_macrura.jpg",
-                speciesDesc: "Jeden z najsłynniejszych dowodów ewolucji. Posiadał cechy gadzie (zęby w dziobie, długi ogon kostny) oraz ptasie (pióra lotki, asymetryczne pióra).",
-                examTip: "<strong>Zagadnienie 7 (Dywergencja):</strong> Archaeopteryx to dowód, jak z jednej grupy (teropody) na drodze ewolucji rozbieżnej (dywergencji) wyodrębniły się ptaki. Pióra początkowo służyły do termoizolacji, a później ewoluowały do lotu (adaptacja).",
-                bgColor: "bg-green-900"
-            },
-            {
-                timeValue: 3,
-                timeLabel: "250",
-                era: "Perm (Pangea)",
-                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Pangaea_continents.png/800px-Pangaea_continents.png",
-                earthDesc: "Wszystkie lądy połączone w jeden superkontynent - Pangeę. Ogromne, suche pustynie w głębi lądu. Koniec okresu to największe wymieranie w historii Ziemi.",
-                speciesName: "Dimetrodon (Synapsyd)",
-                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Dimetrodon_grandis.jpg/800px-Dimetrodon_grandis.jpg",
-                speciesDesc: "Choć wygląda jak dinozaur, był z grupy synapsydów – dalekich przodków ssaków! Żagiel na grzbiecie służył prawdopodobnie do termoregulacji w gorącym klimacie Pangei.",
-                examTip: "<strong>Zagadnienie 5 i 6:</strong> Wyobraź sobie, co się dzieje, gdy Pangea pęka. Gatunek Dimetrodona zostaje podzielony oceanem. Z jednej <b>izolowanej puli genowej</b> powstają dwie. Z czasem różnice stają się tak duże, że powstają nowe gatunki (Specjacja Alopatryczna!).",
-                bgColor: "bg-red-900"
-            },
-            {
-                timeValue: 4,
-                timeLabel: "375",
-                era: "Dewon",
-                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Devonian_geography.jpg/800px-Devonian_geography.jpg",
-                earthDesc: "Era Ryb i pierwsze lasy paprociowe. Poziom tlenu rośnie. Życie w oceanach kwitnie, a rośliny zaczynają kolonizować nagie skały kontynentów.",
-                speciesName: "Tiktaalik (Wyjście na ląd)",
-                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Tiktaalik_roseae_life_restaur.jpg/800px-Tiktaalik_roseae_life_restaur.jpg",
-                speciesDesc: "Idealne ogniwo pośrednie między rybami a płazami. Miał łuski i skrzela, ale też płuca, ruchomą szyję i płetwy o budowie przypominającej kończyny z nadgarstkami.",
-                examTip: "<strong>Zagadnienie 2:</strong> Jakie było znaczenie zmienności genetycznej? Mutacje tworzyły losowe różnice w budowie płetw u ryb. Te ryby, których płetwy pozwalały na podpieranie się na płyciznach, przeżywały częściej i przekazywały geny. To istota doboru naturalnego!",
-                bgColor: "bg-teal-900"
-            },
-            {
-                timeValue: 5,
-                timeLabel: "540",
-                era: "Kambr",
-                earthImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Cambrian.png/800px-Cambrian.png",
-                earthDesc: "Większość lądów to jałowe pustynie. Życie istnieje niemal wyłącznie w oceanach.",
-                speciesName: "Eksplozja Kambryjska & Drzewo Życia",
-                speciesImg: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Phylogenetic_tree.svg/800px-Phylogenetic_tree.svg.png",
-                speciesDesc: "Okres nagłego pojawienia się w zapisie kopalnym niemal wszystkich głównych planów budowy ciała zwierząt. To tutaj korzenie ma nasze współczesne drzewo filogenetyczne.",
-                examTip: "<strong>Zagadnienie 1 (Drzewo filogenetyczne):</strong> Takie drzewo to hipoteza o pokrewieństwie. Zwróć uwagę na węzły - oznaczają one ostatniego wspólnego przodka. Podobieństwo ewolucyjne ustalamy dziś, badając zbieżność DNA i cechy homologiczne (wynikające ze wspólnego pochodzenia).",
-                bgColor: "bg-purple-900"
-            }
-        ];
+        lucide.createIcons();
 
-        // Elementy DOM
-        const slider = document.getElementById('timeline-slider');
-        const timeDisplay = document.getElementById('time-display');
-        const eraBadge = document.getElementById('era-badge');
-        
-        const earthImg = document.getElementById('earth-image');
-        const earthDesc = document.getElementById('earth-desc');
-        
-        const speciesName = document.getElementById('species-name');
-        const speciesImg = document.getElementById('species-image');
-        const speciesDesc = document.getElementById('species-desc');
-        const examTip = document.getElementById('exam-tip');
-        
-        const bgOverlay = document.getElementById('bg-overlay');
+        // TUTAJ WKLEJ SWÓJ URL Z N8N (Production URL z węzła Webhook)
+        const N8N_WEBHOOK_URL = 'https://n8n.srv1319103.hstgr.cloud/webhook-test/298c9aa1-f91c-4424-9ced-17ca176f6fee'; 
 
-        // Preload obrazków, żeby nie "migały" podczas ładowania
-        evolutionData.forEach(data => {
-            const img1 = new Image(); img1.src = data.earthImg;
-            const img2 = new Image(); img2.src = data.speciesImg;
-        });
+        const form = document.getElementById('ai-form');
+        const input = document.getElementById('prompt-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const stateDefault = document.getElementById('default-state');
+        const stateLoading = document.getElementById('loading-state');
+        const stateError = document.getElementById('error-state');
+        const resultImage = document.getElementById('result-image');
+        const errorMessage = document.getElementById('error-message');
 
-        // Funkcja aktualizująca UI
-        function updateUI(index) {
-            const data = evolutionData[index];
+        function setUIState(state) {
+            [stateDefault, stateLoading, stateError, resultImage].forEach(el => el.classList.add('hidden'));
+            submitBtn.disabled = (state === 'loading');
 
-            // Animacja zanikania
-            earthImg.style.opacity = 0;
-            speciesImg.style.opacity = 0;
-
-            setTimeout(() => {
-                // Aktualizacja danych
-                timeDisplay.innerText = data.timeLabel;
-                eraBadge.innerText = data.era;
-                
-                earthImg.src = data.earthImg;
-                earthDesc.innerHTML = data.earthDesc;
-
-                speciesName.innerText = data.speciesName;
-                speciesImg.src = data.speciesImg;
-                speciesDesc.innerHTML = data.speciesDesc;
-                
-                examTip.innerHTML = data.examTip;
-
-                // Zmiana koloru tła (Tailwind classes)
-                bgOverlay.className = `absolute inset-0 opacity-20 transition-colors duration-1000 -z-10 ${data.bgColor}`;
-
-                // Pojawienie się obrazków
-                earthImg.style.opacity = 1;
-                speciesImg.style.opacity = 1;
-            }, 300); // Czas musi odpowiadać transition z CSS (0.5s) ale dajemy troche mniej by było plynniej
+            if (state === 'default') stateDefault.classList.remove('hidden');
+            else if (state === 'loading') stateLoading.classList.remove('hidden');
+            else if (state === 'image') resultImage.classList.remove('hidden');
+            else if (state === 'error') stateError.classList.remove('hidden');
         }
 
-        // Nasłuchiwacz na suwak
-        slider.addEventListener('input', (e) => {
-            updateUI(e.target.value);
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const prompt = input.value.trim();
+            setUIState('loading');
+
+            try {
+                const response = await fetch(N8N_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: prompt })
+                });
+
+                if (!response.ok) throw new Error('Serwer n8n zwrócił błąd.');
+
+                const data = await response.json();
+                const url = data.imageUrl || data.url;
+
+                if (url) {
+                    resultImage.src = url;
+                    resultImage.onload = () => setUIState('image');
+                } else {
+                    throw new Error('Brak linku imageUrl w odpowiedzi n8n.');
+                }
+            } catch (err) {
+                errorMessage.innerText = err.message;
+                setUIState('error');
+            }
         });
 
-        // Inicjalizacja pierwszej klatki
-        updateUI(0);
+        // Background Animation
+        const canvas = document.getElementById('bio-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class P {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.4;
+                this.vy = (Math.random() - 0.5) * 0.4;
+            }
+            draw() {
+                this.x += this.vx; this.y += this.vy;
+                if(this.x<0||this.x>canvas.width) this.vx*=-1;
+                if(this.y<0||this.y>canvas.height) this.vy*=-1;
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.4)';
+                ctx.beginPath(); ctx.arc(this.x, this.y, 2, 0, Math.PI*2); ctx.fill();
+            }
+        }
+        for(let i=0; i<80; i++) particles.push(new P());
+        function anim() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            particles.forEach(p => p.draw());
+            requestAnimationFrame(anim);
+        }
+        anim();
     </script>
 </body>
 </html>
